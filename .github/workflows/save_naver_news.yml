@@ -5,36 +5,36 @@ on:
     - cron: "45 6 * * *"  # KST 15:45
   workflow_dispatch: {}
   
+permissions:
+  contents: write
+
 jobs:
   build:
 
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
       with:
-        persist-credentials: false
-        fetch-depth: 0
-    - name: Set up Python 3.10
-      uses: actions/setup-python@v4
+        fetch-depth: 1
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v7
       with:
-        python-version: '3.10'
+        python-version: '3.12'
     - name: Install python package
-      run:
+      run: |
         python -m pip install --upgrade pip
-    - name: Install python package
-      run:
         python -m pip install requests beautifulsoup4 lxml
     - name: Save naver news
       run: |
         python ./save_naver_news.py
-    - name: Commits
+    - name: Commit and push
       run: |
         git config --local user.email "kyungtak.hur@gmail.com"
         git config --local user.name "KT"
-        git add .
+        git add data/
+        if git diff --cached --quiet; then
+          echo "No new articles to commit."
+          exit 0
+        fi
         git commit -m "[AUTO] Daily save naver ranked news"
-    - name: Push
-      uses: ad-m/github-push-action@master
-      with:
-        branch: 'main'
-        github_token: ${{ secrets.GITHUB_TOKEN }}
+        git push origin HEAD:main
